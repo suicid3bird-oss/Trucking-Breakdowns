@@ -1,0 +1,182 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1.0">
+<title>Truck Breakdown NFC System</title>
+<style>
+body{font-family:Arial,sans-serif;background:#f4f4f4;margin:0;padding:20px}
+.container{max-width:1200px;margin:auto;background:#fff;padding:20px;border-radius:10px}
+h1,h2{color:#003366}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:12px}
+.section{border:1px solid #ddd;padding:15px;border-radius:8px;margin-bottom:15px}
+input,textarea,select{width:100%;padding:8px;box-sizing:border-box}
+button{padding:10px 14px;margin:5px;cursor:pointer}
+#signature{border:1px solid #000;touch-action:none}
+.damage{border:1px solid #ccc;padding:10px;margin:10px 0}
+</style>
+</head>
+<body>
+<div class="container">
+<h1>Truck Breakdown NFC Reporting System</h1>
+
+<div class="section">
+<h2>Reference</h2>
+<input id="ref" readonly>
+</div>
+
+<div class="section">
+<h2>Driver Details</h2>
+<div class="grid">
+<input id="driverName" placeholder="Driver Name">
+<input id="driverPhone" placeholder="Driver Phone">
+<input id="Driver ID" placeholder="ID Number">
+<input id="VIN no." placeholder="Truck Vin No.">
+</div>
+</div>
+
+<div class="section">
+<h2>Company Details</h2>
+<div class="grid">
+<input id="company" placeholder="Company Name">
+<input id="fleet" placeholder="Fleet Number">
+</div>
+</div>
+
+<div class="section">
+<h2>Vehicle Details</h2>
+<div class="grid">
+<input id="reg" placeholder="Registration">
+<input id="trailer" placeholder="Trailer Registration">
+<input id="make" placeholder="Make">
+<input id="model" placeholder="Model">
+<input id="odo" placeholder="Odometer">
+</div>
+</div>
+
+<div class="section">
+<h2>Breakdown Details</h2>
+<div class="grid">
+<input id="date" type="date">
+<input id="time" type="time">
+<input id="lat" placeholder="Latitude">
+<input id="lon" placeholder="Longitude">
+</div>
+<button onclick="gps()">Capture GPS</button>
+<button onclick="mapLink()">Open Map</button>
+<textarea id="location" placeholder="Location Description"></textarea><br><br>
+<textarea id="description" placeholder="Breakdown Description"></textarea>
+</div>
+
+<div class="section">
+<h2>Damage Report</h2>
+<div id="damages"></div>
+<button onclick="addDamage()">Add Damage Item</button><br><br>
+<input type="file" multiple accept="image/*">
+</div>
+
+<div class="section">
+<h2>Inspection Checklist</h2>
+<label><input type="checkbox"> Tyres</label><br>
+<label><input type="checkbox"> Brakes</label><br>
+<label><input type="checkbox"> Lights</label><br>
+<label><input type="checkbox"> Air Lines</label><br>
+<label><input type="checkbox"> Hydraulics</label><br>
+</div>
+
+<div class="section">
+<h2>Driver Signature</h2>
+<canvas id="signature" width="500" height="200"></canvas><br>
+<button onclick="clearSig()">Clear Signature</button>
+</div>
+
+<div class="section">
+<h2>Recovery Details</h2>
+<div class="grid">
+<input id="recoveryCompany" placeholder="Recovery Company">
+<input id="operator" placeholder="Operator">
+<input id="cost" placeholder="Estimated Cost">
+</div>
+</div>
+
+<div class="section">
+<button onclick="saveReport()">Save Report</button>
+<button onclick="exportReport()">Export JSON</button>
+<button onclick="shareWhatsApp()">WhatsApp Share</button>
+<button onclick="window.print()">Print</button>
+</div>
+</div>
+
+<script>
+document.getElementById('ref').value='BRK-'+new Date().getFullYear()+'-'+Math.floor(Math.random()*100000);
+
+function addDamage(){
+ let d=document.createElement('div');
+ d.className='damage';
+ d.innerHTML='<input placeholder="Damaged Component"><br><br><select><option>Minor</option><option>Moderate</option><option>Major</option><option>Critical</option></select><br><br><textarea placeholder="Damage Description"></textarea>';
+ document.getElementById('damages').appendChild(d);
+}
+
+function gps(){
+ navigator.geolocation.getCurrentPosition(p=>{
+  lat.value=p.coords.latitude;
+  lon.value=p.coords.longitude;
+ });
+}
+
+function mapLink(){
+ if(lat.value && lon.value) window.open('https://maps.google.com/?q='+lat.value+','+lon.value);
+}
+
+function getReport(){
+ return {
+  reference:ref.value,
+  driver:driverName.value,
+  phone:driverPhone.value,
+  company:company.value,
+  registration:reg.value,
+  date:date.value,
+  time:time.value,
+  latitude:lat.value,
+  longitude:lon.value,
+  location:location.value,
+  description:description.value
+ };
+}
+
+function saveReport(){
+ localStorage.setItem(ref.value,JSON.stringify(getReport()));
+ alert('Report saved locally');
+}
+
+function exportReport(){
+ let blob=new Blob([JSON.stringify(getReport(),null,2)],{type:'application/json'});
+ let a=document.createElement('a');
+ a.href=URL.createObjectURL(blob);
+ a.download=ref.value+'.json';
+ a.click();
+}
+
+function shareWhatsApp(){
+ let r=getReport();
+ let msg=`BREAKDOWN SUBMITTED\nReference:${r.reference}\nDriver:${r.driver}\nCompany:${r.company}\nTruck:${r.registration}\nLocation:${r.location}\nDescription:${r.description}`;
+ window.open('https://wa.me/27637979291?text='+encodeURIComponent(msg));
+}
+
+const canvas=document.getElementById('signature');
+const ctx=canvas.getContext('2d');
+let draw=false;
+canvas.onmousedown=()=>draw=true;
+canvas.onmouseup=()=>{draw=false;ctx.beginPath();};
+canvas.onmousemove=e=>{
+ if(!draw)return;
+ ctx.lineWidth=2;
+ ctx.lineTo(e.offsetX,e.offsetY);
+ ctx.stroke();
+ ctx.beginPath();
+ ctx.moveTo(e.offsetX,e.offsetY);
+};
+function clearSig(){ctx.clearRect(0,0,canvas.width,canvas.height);}
+</script>
+</body>
+</html>
